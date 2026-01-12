@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html 
+    depends_on:
+      - auth-service
+      - booking-service
+    networks:
+      - chaos_net
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "15672:15672"
+    networks:
+      - chaos_net
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: tickets_db
+    networks:
+      - chaos_net
+
+  redis:
+    image: redis:alpine
+    networks:
+      - chaos_net
+  auth-service:
+    build: ./auth-service
+    depends_on:
+      - redis
+    networks:
+      - chaos_net
+
+  booking-service:
+    build: ./booking-service
+    depends_on:
+      - rabbitmq
+      - postgres
+    networks:
+      - chaos_net
+
+  worker-service:
+    build: ./worker-service
+    depends_on:
+      - rabbitmq
+    networks:
+      - chaos_net
+
+networks:
+  chaos_net:

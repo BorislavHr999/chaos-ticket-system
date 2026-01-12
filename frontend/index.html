@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chaos Ticket System</title>
+    <style>
+        body { font-family: 'Courier New', monospace; background: #1a1a1a; color: #0f0; display: flex; justify-content: center; padding-top: 50px; }
+        .dashboard { width: 600px; border: 2px solid #0f0; padding: 20px; box-shadow: 0 0 10px #0f0; position: relative; }
+        h1 { text-align: center; border-bottom: 1px dashed #0f0; padding-bottom: 10px; }
+        .section { margin: 20px 0; padding: 10px; border: 1px solid #333; background: #222; }
+        button { background: #0f0; color: #000; border: none; padding: 10px 20px; cursor: pointer; font-weight: bold; font-family: inherit; margin-top: 10px; }
+        button:hover { background: #fff; }
+        #log { height: 150px; overflow-y: scroll; background: #000; border: 1px solid #444; padding: 10px; color: #ccc; font-size: 12px; margin-top: 20px; }
+        .status-ok { color: #0f0; } .status-err { color: #f00; }
+        .lang-selector { position: absolute; top: 10px; right: 10px; }
+        select { background: #000; color: #0f0; border: 1px solid #0f0; padding: 5px; font-family: inherit; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="lang-selector">
+        <select id="language" onchange="changeLanguage(this.value)">
+            <option value="en">🇬🇧 English</option>
+            <option value="bg">🇧🇬 Български</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="es">🇪🇸 Español</option>
+        </select>
+    </div>
+
+    <h1 data-i18n="main_title">🚀 TICKET SYSTEM</h1>
+
+    <div class="section">
+        <h3 data-i18n="auth_title">🔐 1. Auth Service</h3>
+        <p><span data-i18n="status_label">Status</span>: <span id="auth-status">Checking...</span></p>
+        <p><span data-i18n="visits_label">Visits</span>: <span id="visit-count">0</span></p>
+    </div>
+
+    <div class="section">
+        <h3 data-i18n="booking_title">🎫 2. Booking Service</h3>
+        <input type="text" id="ticketName" value="VIP_ACCESS_TICKET" style="background: #333; border: 1px solid #0f0; color: #fff; padding: 5px; width: 60%;">
+        <button onclick="bookTicket()" data-i18n="buy_btn">BUY TICKET</button>
+    </div>
+
+    <div id="log">System Ready...</div>
+</div>
+
+<script>
+    const translations = {
+        en: {
+            main_title: "🚀 TICKET SYSTEM",
+            auth_title: "🔐 1. Auth Service (Node.js)",
+            status_label: "Status",
+            visits_label: "Visits",
+            booking_title: "🎫 2. Booking Service (Python)",
+            buy_btn: "BUY TICKET",
+            log_sending: "Sending request for:",
+            log_success: "✅ SUCCESS:",
+            log_fail: "❌ FAILED:"
+        },
+        bg: {
+            main_title: "🚀 СИСТЕМА ЗА БИЛЕТИ",
+            auth_title: "🔐 1. Вход (Node.js)",
+            status_label: "Статус",
+            visits_label: "Посещения",
+            booking_title: "🎫 2. Резервации (Python)",
+            buy_btn: "КУПИ БИЛЕТ",
+            log_sending: "Изпращане на заявка за:",
+            log_success: "✅ УСПЕХ:",
+            log_fail: "❌ ГРЕШКА:"
+        },
+        de: {
+            main_title: "🚀 TICKETSYSTEM",
+            auth_title: "🔐 1. Authentifizierung",
+            status_label: "Status",
+            visits_label: "Besuche",
+            booking_title: "🎫 2. Buchungsservice",
+            buy_btn: "TICKET KAUFEN",
+            log_sending: "Sende Anfrage für:",
+            log_success: "✅ ERFOLG:",
+            log_fail: "❌ FEHLER:"
+        },
+        fr: {
+            main_title: "🚀 SYSTÈME DE BILLETS",
+            auth_title: "🔐 1. Authentification",
+            status_label: "État",
+            visits_label: "Visites",
+            booking_title: "🎫 2. Réservation",
+            buy_btn: "ACHETER UN BILLET",
+            log_sending: "Envoi de la demande pour:",
+            log_success: "✅ SUCCÈS:",
+            log_fail: "❌ ERREUR:"
+        },
+        es: {
+            main_title: "🚀 SISTEMA DE ENTRADAS",
+            auth_title: "🔐 1. Autenticación",
+            status_label: "Estado",
+            visits_label: "Visitas",
+            booking_title: "🎫 2. Servicio de Reservas",
+            buy_btn: "COMPRAR ENTRADA",
+            log_sending: "Enviando solicitud para:",
+            log_success: "✅ ÉXITO:",
+            log_fail: "❌ ERROR:"
+        }
+    };
+
+    let currentLang = 'en';
+
+    function changeLanguage(lang) {
+        currentLang = lang;
+        document.querySelectorAll('[data-i18n]').forEach(element => {
+            const key = element.getAttribute('data-i18n');
+            if (translations[lang][key]) {
+                element.innerText = translations[lang][key];
+            }
+        });
+        log(`Language changed to: ${lang.toUpperCase()}`);
+    }
+
+    const log = (msg) => {
+        const el = document.getElementById('log');
+        el.innerHTML += `<div>> ${msg}</div>`;
+        el.scrollTop = el.scrollHeight;
+    };
+
+    async function checkAuth() {
+        try {
+            const res = await fetch('/auth/');
+            const data = await res.json();
+            document.getElementById('auth-status').innerText = data.status;
+            document.getElementById('auth-status').className = 'status-ok';
+            document.getElementById('visit-count').innerText = data.visits;
+        } catch (e) {
+            document.getElementById('auth-status').innerText = 'OFFLINE';
+            document.getElementById('auth-status').className = 'status-err';
+        }
+    }
+
+    async function bookTicket() {
+        const name = document.getElementById('ticketName').value;
+        const t = translations[currentLang];
+        
+        log(`${t.log_sending} ${name}...`);
+        
+        try {
+            const res = await fetch(`/api/book?ticket_name=${name}`, { method: 'POST' });
+            const data = await res.json();
+            log(`${t.log_success} ${JSON.stringify(data)}`);
+        } catch (e) {
+            log(`${t.log_fail} ${e}`);
+        }
+    }
+
+    checkAuth();
+    setInterval(checkAuth, 5000);
+</script>
+
+</body>
+</html>
